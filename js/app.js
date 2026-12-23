@@ -6,18 +6,18 @@ const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='pocketsx:v1';
 const ICON={play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>'},tick='<span class="dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4 10-10"/></svg></span>';
 const VER=(document.currentScript?.src.match(/v=(\w+)/)||[])[1]||'1',fresh=f=>f+'?v='+VER; // one number in index.html renews every file after an update
-let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(!mem.done||typeof mem.done!=='object')mem.done={};
+let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(!mem.done||typeof mem.done!=='object')mem.done={};if(typeof mem.last!=='string')mem.last='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
 // another tab of the site finished a topic: keep its ticks, or the next save here would wipe them
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{Object.assign(mem.done,JSON.parse(e.newValue).done);if(Book.chapters.length)drawToc()}catch(x){}});
-let route='',ch=null,sec=null,P=[],cur=-1,run=0,state='idle',own=false,sound=true,rate=+mem.rate||1,mpc=Voice.MS()/rate,heard=0,sub=0,tm=[],query='',hold=false;
+let hurry=false,route='',ch=null,sec=null,P=[],cur=-1,run=0,state='idle',own=false,sound=true,rate=+mem.rate||1,mpc=Voice.MS()/rate,heard=0,sub=0,tm=[],query='',hold=false;
 // ---------- routes: #home, #ch1, #ch1-wall ----------
 const secs=c=>c.sections,key=(c,s)=>`${c.id}-${s[0]}`,isDone=k=>!!mem.done[k];
 const find=r=>{const[a,b]=r.split('-'),c=Book.chapters.find(c=>c.id===a);if(!c)return null;return{c,s:secs(c).find(s=>s[0]===b)||secs(c)[0]}};
 const near=d=>{const L=Book.chapters.filter(c=>!c.read===!ch.read).flatMap(c=>secs(c).map(s=>({c,s}))),i=L.findIndex(x=>x.c===ch&&x.s===sec);return L[i+d]};
 async function go(r,o={}){
  r=r||'home';const f=find(r);route=f?key(f.c,f.s):'home';if(location.hash.slice(1)!==route){if(o.fix)try{history.replaceState(history.state,'','#'+route)}catch(e){location.hash=route}else location.hash=route} // fix: a short or unknown address is corrected in place, so Back still leaves it
- halt();toc(false);if(!f){ch=sec=null;home();return}
+ halt();P=[];cur=-1;hurry=false;toc(false);if(!f){ch=sec=null;home();return}
  ch=f.c;sec=f.s;if(!Book.data[ch.id]){$('#main').innerHTML=`<p class="msg">${BI('กำลังเปิดบทเรียน','Opening the lesson')}</p>`;try{await load(ch)}catch(e){if(route===key(f.c,f.s)){$('#main').innerHTML=`<p class="msg">${BI('เปิดบทนี้ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง','This chapter could not open. Check the internet connection and try again')}<button type="button">${BI('ลองอีกครั้ง','Try again')}</button></p>`;$('.msg button').onclick=()=>go(route,o)}return}if(route!==key(f.c,f.s))return}
  topic(o);
 }
@@ -81,6 +81,7 @@ function reading(){
  scrollTo(0,0);drawToc();
 }
 function topic(o){
+ if(hurry){o={...o,play:true};hurry=false}
  if(ch.read)return reading();
  const D=Book.data[ch.id],T=D.topics[sec[0]]||{},n=secs(ch).indexOf(sec),pv=near(-1),nx=near(1);
  document.title=`${sec[1]} | Pocket Sx`;$('#where').textContent=`${nm(ch)}  ${ch.title}`;
@@ -115,17 +116,19 @@ function mark(i,quiet){
 const icon=()=>{const p=state==='speaking';$('#pp svg').innerHTML=p?ICON.pause:ICON.play;$('#pp').setAttribute('aria-label',p?BI('หยุดชั่วคราว','Pause'):BI('เล่น','Play'))};
 function halt(){run++;tm.forEach(clearTimeout);if(state!=='idle')Voice.stop();state='idle';icon()}
 const WHY={rate_limited:BI.l('ฟังไปเยอะแล้ว ระบบขอพักเสียงสักครู่ กดถัดไปเพื่อดูรูปต่อได้','The voice needs a short rest. Press next to keep looking at the pictures'),busy:BI.l('ไมค์กำลังใช้งานอยู่ ปิดก่อนแล้วกดเล่นใหม่','The microphone is in use. Close it and press play again'),no_gesture:BI.l('แตะเล่นอีกครั้ง','Tap play again'),unavailable:BI.l('เสียงไม่ออก แตะรูปลำโพงเพื่อดูวิธีแก้','No sound. Tap the speaker for help'),upstream_error:BI.l('เสียงสะดุด กดเล่นต่อได้','The voice was interrupted. Press play to go on')};
+// a page still being opened has no lines yet: play pressed at that moment is remembered (hurry) and starts as soon as the page is there
 async function play(i){
+ if(!P.length){hurry=true;tell(BI('กำลังเปิดบทเรียน','Opening the lesson'));return}
  const my=++run,here=route,rec=await recOf();if(my!==run)return;if(!rec){if(Voice.kind==='wait')tell(BI('กำลังเตรียมเสียง','Preparing the voice'));await Voice.ready;if(my!==run)return}
  const L=P.slice(i).map((p,k)=>({text:say(i+k),id:String(i+k),gapBeforeMs:i+k===1?600:i+k&&!p.previousElementSibling?350:0,...(rec?{s:rec[i+k][0],e:rec[i+k][1]}:{})}));
  mark(i);tell();
  try{await Voice.speak(L,{rate,src:rec?`${aud()}/${sec[0]}.mp3`:''});if(my!==run)return;mem.done[here]=1;mem.at=0;save();const n=near(1);if(n&&n.c===ch)await go(key(n.c,n.s),{play:!!Book.data[ch.id].topics[n.s[0]]?.text,at:0});else{drawToc();cur=-1;P.forEach(p=>p.classList.remove('on'));tell(BI('จบบทนี้แล้ว','End of the chapter'))}}
  catch(e){if(my!==run)return;state='idle';icon();const c=e?.code;if(c==='not_granted'){Voice.off();await Voice.ready;tell()}else{tell(own&&!sound?'':WHY[c]);if(c==='unavailable'&&Voice.kind!=='claude')DeviceVoice.help()}}
 }
-const step=d=>{const i=Math.min(P.length-1,Math.max(0,cur<0?0:cur+d));state==='idle'?mark(i,true):play(i)};
+const step=d=>{if(!P.length)return;const i=Math.min(P.length-1,Math.max(0,cur<0?0:cur+d));state==='idle'?mark(i,true):play(i)};
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#pp').onclick=()=>state==='paused'?Voice.resume():state==='speaking'?Voice.pause():play(Math.max(0,cur));
-$('#seek').onchange=e=>{const i=+e.target.value;state==='idle'?mark(i,true):play(i)};
+$('#seek').onchange=e=>{if(!P.length)return;const i=+e.target.value;state==='idle'?mark(i,true):play(i)};
 $('#sp').textContent=rate+'×';$('#sp').onclick=()=>{const r=[1,1.2,1.4,.8],o=rate;rate=r[(r.indexOf(rate)+1)%4];mpc*=o/rate;mem.rate=rate;save();$('#sp').textContent=rate+'×';Voice.setRate(rate)};
 Voice.on.state=s=>{state=s;icon()};
 Voice.on.line=id=>{const i=+id;if(i>=P.length)return;if(cur>=0&&cur!==i&&heard>800)mpc=(mpc+heard/say(cur).length)/2;heard=0;mark(i)};
