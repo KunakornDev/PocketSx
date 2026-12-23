@@ -158,6 +158,9 @@ function build(st,T,D){
  st.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>point(st,b.dataset.v+':all'));
  st.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('click',()=>{const v=e.closest('.view').dataset.n,k=e.dataset.k.split(' ').find(k=>st._l[v+':'+k]);if(k)point(st,v+':'+k)}));
  point(st,T.views[0]+':all')}
+// words that the part being pointed at writes over are taken away while it is shown
+const clear=(w,on)=>{const A=[...w.querySelectorAll('svg text')];A.forEach(t=>t.classList.remove('under'));const T=A.filter(t=>on.some(e=>e.contains(t))),R=T.map(t=>t.getBoundingClientRect());if(!T.length)return;
+ A.forEach(t=>{if(T.includes(t))return;const r=t.getBoundingClientRect();if(R.some(a=>Math.min(a.right,r.right)-Math.max(a.left,r.left)>3&&Math.min(a.bottom,r.bottom)-Math.max(a.top,r.top)>.35*Math.min(a.height,r.height)))t.classList.add('under')})};
 function point(st,cue){
  const[v,k]=(cue||'').split(':'),p=st.querySelector('.ptr');if(!v){p.style.opacity=0;st.querySelectorAll('.view.f').forEach(e=>e.classList.remove('f'));return}
  let w;st.querySelectorAll('.view').forEach(e=>{const m=e.dataset.n===v;e.classList.toggle('show',m);e.classList.remove('f');if(m)w=e});if(!w)return;
@@ -165,7 +168,7 @@ function point(st,cue){
  const on=[];w.querySelectorAll('[data-k]').forEach(e=>{const m=e.dataset.k.split(' ').includes(k);e.classList.toggle('on',m);if(m)on.push(e)});if(!calm){on.forEach(e=>e.querySelectorAll('.cue').forEach(a=>{try{a.beginElementAt(+(a.dataset.d||0))}catch(_){}}));const sv=on[0]&&on[0].closest('svg');sv&&sv.querySelectorAll('.cue.auto').forEach(a=>{if(!a._on){a._on=1;try{a.beginElementAt(+(a.dataset.d||0))}catch(_){}}})}
  const L=st._l[cue]||[],s=w.querySelector('svg'),vs=p.parentElement,box=vs.getBoundingClientRect();st._cue=cue;st._size=box.width+'x'+box.height;
  const q=s?zoom(s,L[3]||st._z[v]||s._f,m=>on.length&&m?spot(on,L,m,box):null):on.length?(r=>({x:r.left-box.left+Math.min(r.width*.6,150),y:r.top-box.top+r.height*.6}))((on[0].querySelector('u')||on[0]).getBoundingClientRect()):null;
- const cb=st.querySelector('.cap b');cb.textContent=L[0]||st._t[v]||'';cb.style.fontSize='';if(cb.scrollWidth>cb.clientWidth)cb.style.fontSize=Math.max(12,Math.floor(160*cb.clientWidth/cb.scrollWidth-2)/10)+'px';if(!q){p.style.opacity=0;return}
+ clear(w,on);const cb=st.querySelector('.cap b');cb.textContent=L[0]||st._t[v]||'';cb.style.fontSize='';if(cb.scrollWidth>cb.clientWidth)cb.style.fontSize=Math.max(12,Math.floor(160*cb.clientWidth/cb.scrollWidth-2)/10)+'px';if(!q){p.style.opacity=0;return}
  w.classList.add('f');const sh=w.querySelector('.shade');if(sh)sh.setAttribute('d',sh.dataset.box+on.map(e=>e.getAttribute('d')||'').join(''));
  p.style.opacity=1;p.style.transform=`translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`}
 // a turned phone or a resized window: the arrow is placed again
