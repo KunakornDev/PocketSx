@@ -7,6 +7,10 @@
 // - Safari drops a phrase said right after cancel(), and one phrase that never ends blocks all later ones, so a phrase with no sign of life is cleared and said again.
 // Words in English letters are read by the English voice and the rest by the Thai voice, back and forth inside one line (see: two voices in one line).
 // - A browser may go on talking after the reader has left the page or reloaded it, so leaving the page stops the voice (see: leaving).
+// - From iOS 27 the speech and the page's own sound share one channel, and the one that starts last silences the other while the page is told nothing
+//   (WebKit bug 218815). So the clip of silence is only ever started while nothing is being said, and the next phrase waits until it is up.
+// - Speech can die in the middle of a phrase. The device reports each word it reaches: when the words stop coming the phrase is said again from that word,
+//   and if that does not help the reading stops with a message. The arrow never walks on without a voice.
 // - A long text can be cut off and a paused one may not resume, so lines are read in short pieces and a held piece starts again.
 const DeviceVoice=(()=>{
 const S=self.speechSynthesis||null,U=self.SpeechSynthesisUtterance||null,A=navigator.userAgent||'',now=()=>performance.now(),can=!!(S&&U);
@@ -14,7 +18,7 @@ const ios=/iP(hone|ad|od)/.test(A)||/Macintosh/.test(A)&&navigator.maxTouchPoint
 const GAP=260; // ms a browser needs after cancel() before it listens again
 const all=()=>{try{return can?[...S.getVoices()||[]]:[]}catch(e){return[]}},code=v=>(v.lang||'').replace('_','-').toLowerCase(),score=v=>(/natural|neural|premium|enhanced|siri/i.test(v.name)?4:0)+(/google|microsoft|samantha|ava|allison|aria|jenny/i.test(v.name)?2:0)+(code(v)==='en-us'?1:0)-(/eloquence/i.test(v.voiceURI||'')?3:0);
 const list=l=>all().filter(v=>code(v)===l||code(v).startsWith(l+'-')).sort((a,b)=>score(b)-score(a)),pick=l=>list(l)[0]||null;
-let fails=0,open=false,taps=0,cutAt=-1e9,first=null,watch=[];
+let fails=0,open=false,taps=0,cutAt=-1e9,first=null,firstAt=0,watch=[];
 const tellAll=()=>watch.forEach(f=>{try{f()}catch(e){}});
 if(can)try{S.addEventListener?S.addEventListener('voiceschanged',tellAll):S.onvoiceschanged=tellAll}catch(e){}
 // can this device be asked to read this language? (after two failed readings in a row: no, until the sound test works)
@@ -27,12 +31,18 @@ const wav=(sec,f)=>{const R=8000,n=Math.round(R*sec),b=new Uint8Array(44+n),d=ne
  for(let i=0;i<n;i++)b[44+i]=128+Math.round(127*f(i/R));const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.preload='auto';a.setAttribute('playsinline','');return a};
 const play=a=>{try{return a.play()?.catch?.(()=>{})}catch(e){}};
 // iPhone and iPad: be heard in silent mode. It must not be muted or turned down, or the device does not count it as playing
-let calm=null,calmT=0;
-const loud=()=>{if(!ios)return;clearTimeout(calmT);try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!calm){calm=wav(1,()=>0);calm.loop=true}if(calm.paused)play(calm)};
-const rest=ms=>{if(calm){clearTimeout(calmT);calmT=setTimeout(()=>calm.pause(),ms)}};
+// loud() starts it and gives a promise while it is still starting, or null when it is up. The device pauses it when speech takes the channel:
+// pause() in answer keeps the device from starting it again by itself in the middle of a phrase.
+let calm=null,calmT=0,calmUp=null,barred=false; // barred = the device refused to start it outside a tap
+const reads=[],reading=()=>reads.some(f=>f());
+const loud=()=>{if(!ios)return null;clearTimeout(calmT);try{const a=navigator.audioSession;if(a&&a.type!=='playback')a.type='playback'}catch(e){}
+ if(!calm){calm=wav(1,()=>0);calm.loop=true;calm.addEventListener('pause',()=>{if(reading())try{calm.pause()}catch(e){}})}
+ if(!calm.paused)return calmUp;let r;try{r=calm.play()}catch(e){}
+ const p=calmUp=Promise.resolve(r).then(()=>{barred=false},()=>{barred=true}).then(()=>{if(calmUp===p)calmUp=null});return p};
+const rest=ms=>{if(calm){clearTimeout(calmT);calmT=setTimeout(()=>{if(!reading())calm.pause()},ms)}};
 // Inside a tap that can start the reading: open the way for the voice with a phrase without volume. It is left to end by itself, the first real phrase queues behind it.
-const unlock=e=>{if(!can)return;const a=e.target?.closest?.('a[href],#menu,#toc,#aa');if(a&&a.dataset.play==null)return;loud();rest(9000);
- if(open||taps>1||S.speaking||S.pending)return;taps++;try{const u=first=new U('ก');u.lang='th-TH';u.volume=0;u.rate=1.5;u.onend=u.onerror=()=>{if(first===u)first=null};S.speak(u)}catch(e){}};
+const unlock=e=>{if(!can)return;const a=e.target?.closest?.('a[href],#menu,#toc,#aa');if(a&&a.dataset.play==null||reading()&&!barred)return;loud();rest(9000);
+ if(open||taps>1||first||reading())return;taps++;try{const u=first=new U('ก');firstAt=now();u.lang='th-TH';u.volume=0;u.rate=1.5;u.onend=u.onerror=()=>{if(first===u)first=null};S.speak(u)}catch(e){}};
 ['click','keydown'].forEach(n=>addEventListener(n,unlock,{capture:true,passive:true}));
 // rough speaking weight of a text: Thai vowel and tone marks take no time, digits and capitals take more
 const wt=t=>{let n=0;for(const c of t)n+=/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(c)?.15:/[\u0E00-\u0E7F]/.test(c)?1:/[0-9]/.test(c)?3:/[A-Z]/.test(c)?1.9:/[a-z]/.test(c)?.8:.5;return n};
@@ -70,43 +80,62 @@ const parts=(t,l)=>{t=roman(t);if(l==='en')return[{l,t:eng(t)}];
   const p=R[R.length-1],n=K[i+1],pe=p?.l==='en',ne=n&&latin.test(n);if(!/\d/.test(x))return p?p.t+=x:n?add(ne?'en':'th',x):0;
   if(pe&&(ne||headNum.test(p.t+' ')&&/^[\s-]*\d/.test(x)))return add('en',x);add('th',x)});
  return R.map(r=>({l:r.l,t:r.l==='en'?eng(r.t):r.t.replace(/\s+/g,' ').trim()})).filter(r=>/[\p{L}\d]/u.test(r.t))};
-let two=true; // false after the English voice stayed silent: the Thai voice then reads everything
+let two=true,enBad=0; // two = false after the English voice stayed silent: the Thai voice reads the rest of the topic, and everything after the second time
 const pieces=(t,l)=>{const C=[];let at=0;(two&&(l==='en'||usable('en'))?parts(t,l):[{l,t}]).forEach(r=>cut(r.t).forEach(x=>{const w=wt(x);C.push({t:x,l:r.l,w,at});at+=w}));C.w=at||1;return C};
 // ---------- leaving ----------
 const holds=[];
 addEventListener('pagehide',()=>{holds.forEach(f=>f());if(can&&(S.speaking||S.pending))cancel();clearTimeout(calmT);calm?.pause()});
 // make(on): speak(lines,{rate}) resolves when the lines end. A line = {text, id, lang:'th'|'en', gapBeforeMs}. on: state(name), line(id), position(id, ms, share read).
 // It rejects with {code}: stopped, no_gesture, or unavailable (no sound could be started).
-const make=on=>{let job=null,rate=1,per={th:88,en:75},tk=0,heard=false,mute=false; // per = ms per unit of wt() for each voice, learned while reading; mute = this browser does not report the start of a phrase
- const end=(c,reason)=>{const j=job;if(!j)return;job=null;j.n++;clearInterval(tk);clearTimeout(j.t);if(S.speaking||S.pending)cancel();rest(c==='stopped'&&reason==='replaced'?9000:2500);if(c==='unavailable')fails++;on.state('idle');c?j.no({code:c,reason:reason||c}):j.ok();if(c==='unavailable')tellAll()};
+const make=on=>{let job=null,rate=1,per={th:88,en:75},tk=0,heard=false,mute=false,told=false;const known={},steps={}; // per = ms per unit of wt() for each voice, learned while reading (known = learned at least once); mute = this browser does not report the start of a phrase, told = it does;
+ // steps = how each voice reports its words: n = how many, max = the longest wait between two (ms), fine = also inside Thai text without spaces
+ const end=(c,reason)=>{const j=job;if(!j)return;job=null;j.n++;clearInterval(tk);clearTimeout(j.t);if(S.speaking||S.pending)cancel();rest(c==='stopped'&&reason==='replaced'?9000:2500);if(c==='unavailable')fails++;if(c&&c!=='stopped')enBad=Math.max(0,enBad-1);on.state('idle');c?j.no({code:c,reason:reason||c}):j.ok();if(c==='unavailable')tellAll()};
  const later=(f,ms)=>{const j=job;clearTimeout(j.t);j.t=setTimeout(()=>job===j&&!j.held&&f(),ms)};
- const next=()=>{const j=job,l=j.L[j.i++];if(!l)return end();j.id=l.id;j.lang=l.lang==='en'?'en':'th';j.C=pieces(l.text,j.lang);j.k=0;j.sum=0;j.tries=0;
+ const next=()=>{const j=job,l=j.L[j.i++];if(!l)return end();j.id=l.id;j.lang=l.lang==='en'?'en':'th';j.C=pieces(l.text,j.lang);j.k=0;j.sum=0;j.tries=j.cuts=0;
   const go=()=>{on.line(l.id);on.state('speaking');talk()};j.go=go;j.i>1&&l.gapBeforeMs?later(go,l.gapBeforeMs/rate):go()};
  const talk=()=>{const j=job,c=j.C[j.k];j.go=talk;if(!c)return next();
-  const w=cutAt+GAP-now();if(w>0){j.u=null;return later(talk,w)}
+  j.u=null;const w=cutAt+GAP-now();if(w>0)return later(talk,w);
+  if(ios&&j.up!==j.n){ // one sound at a time: the opening phrase of the tap ends, the clip of silence is up, and then the phrase
+   if(first){if(now()-firstAt<900)return later(talk,50);cancel();return later(talk,GAP)}
+   const p=loud(),n=j.n,ok=()=>{if(job===j&&j.n===n&&j.up!==n&&!j.held){j.up=n;later(talk,60)}};if(p){p.then(ok);return later(ok,600)}}
   // first the best voice, then the language alone, then any other voice of the language
   const V=list(c.l),v=j.tries===2?null:j.tries>2?V[1]||V[0]:V[0],u=j.u=new U(c.t),n=++j.n,mine=()=>job===j&&j.n===n&&!j.held; // j.u keeps the phrase alive: a collected one never reports its end
-  u.lang=v?v.lang.replace('_','-'):c.l==='en'?'en-US':'th-TH';if(v)u.voice=v;u.rate=rate;j.live=false;j.from=now();j.gone=0;j.far=v&&v.localService===false;
-  const live=()=>{if(mine()&&!j.live){j.live=true;j.from=now();open=true}};
-  u.onstart=()=>{live();if(mine())mute=false};u.onboundary=live;u.onend=()=>mine()&&over();
+  u.lang=v?v.lang.replace('_','-'):c.l==='en'?'en-US':'th-TH';if(v)u.voice=v;u.rate=rate;j.live=false;j.from=j.sign=now();j.gone=j.out=0;j.b=-1;j.far=v&&v.localService===false;
+  const live=()=>{if(mine()&&!j.live){j.live=true;j.from=j.sign=now();open=true}};
+  // j.b = where the word being said begins, j.sign = when the device last told of a word
+  u.onstart=()=>{live();if(mine()){mute=false;told=true}};
+  u.onboundary=e=>{live();if(!mine())return;const i=e.charIndex,s=steps[c.l]??={n:0,max:0,fine:0};if(!(i>=j.b&&i<c.t.length))return;
+   if(i>j.b&&j.b>=0){s.n++;s.max=Math.max(s.max,now()-j.sign);if(/[\u0E00-\u0E7F]/.test(c.t[i-1]))s.fine++}j.b=i;j.sign=now()};u.onend=()=>mine()&&over();
   u.onerror=e=>{if(!mine())return;const x=e.error;if(x==='not-allowed')end('no_gesture');else if((x==='interrupted'||x==='canceled')&&j.live)hold();else again()};
-  loud();try{if(S.paused)S.resume();S.speak(u)}catch(e){again()}};
- // no sound came: say the piece again, a little later each time
- const again=()=>{const j=job,c=j.C[j.k];j.n++;cancel();if(j.tries>=2&&c.l==='en'&&j.lang==='th'){two=false;c.l='th';j.tries=0}if(++j.tries<=3)return later(talk,GAP+200*j.tries);if(!heard)return end('unavailable');j.k++;j.tries=0;j.go=talk;later(talk,GAP)};
- const over=()=>{const j=job,c=j.C[j.k],ms=now()-j.from,want=c.w*per[c.l]/rate;j.n++;
+  if(ios)clearTimeout(calmT);try{if(S.paused)S.resume();S.speak(u)}catch(e){again()}};
+ // no sound came: say the piece again, a little later each time. Without j.u beat() leaves it alone until it is really said again
+ const again=dead=>{const j=job,c=j.C[j.k];j.n++;j.u=null;cancel();if(j.tries>=2&&c.l==='en'&&j.lang==='th'){two=false;enBad++;c.l='th';j.tries=0}if(++j.tries<=(heard?2:3))return later(talk,GAP+200*j.tries);fail(dead)};
+ // the piece cannot be said: go past it once. Stop when the next one fails too or when the voice does not even start (dead), so that the arrow does not walk on in silence
+ const fail=dead=>{const j=job;if(!heard)return end('unavailable');if(++j.bad>1||dead){heard=false;return end('upstream_error')}j.k++;j.tries=j.cuts=0;j.go=talk;later(talk,GAP)};
+ // what is left to say of a piece after the last word the device told of
+ const left=(j,c)=>j.b>0?wt(c.t.slice(j.b)):c.w;
+ // the sound was taken away in the middle of a piece: say it again from the word that was reached
+ const lost=()=>{const j=job,c=j.C[j.k];j.n++;j.u=null;cancel();if(++j.cuts>3)return fail();
+  if(j.b>0){const w=left(j,c);j.sum+=j.sign-j.from;c.t=c.t.slice(j.b);c.at+=c.w-w;c.w=w}j.go=talk;later(talk,GAP+150*j.cuts)};
+ const over=()=>{const j=job,c=j.C[j.k],ms=now()-j.from,want=c.w*per[c.l]/rate;
   if(want>1200&&ms<want*.12)return again(); // it ended at once: nothing was said
-  if(j.live||ms>want*.3){heard=true;open=true;fails=0}j.tries=0;if(j.live&&c.w>25)per[c.l]=Math.min(220,Math.max(40,per[c.l]*.6+ms*rate/c.w*.4));
+  if(want>1200&&known[c.l]&&(j.b>0?ms<want*.5&&left(j,c)>c.w*.5:!j.cuts&&ms<want*.3))return lost(); // it ended with most of the words unsaid
+  j.n++;if(j.live||ms>want*.3){heard=true;open=true;fails=j.bad=0}j.tries=j.cuts=0;if(j.live&&c.w>25){known[c.l]=1;per[c.l]=Math.min(220,Math.max(40,per[c.l]*.6+ms*rate/c.w*.4))}
   j.sum+=ms;j.k++;j.go=talk;talk()};
- const hold=()=>{const j=job;if(!j||j.held)return;j.held=true;j.n++;clearTimeout(j.t);cancel();rest(600);on.state('paused')};
+ const hold=()=>{const j=job;if(!j||j.held)return;j.held=true;j.n++;j.u=null;clearTimeout(j.t);cancel();rest(600);on.state('paused')};
  const beat=()=>{const j=job;if(!j||j.held||!j.C[j.k]||!j.u||j.go!==talk)return;const c=j.C[j.k],ms=now()-j.from,want=c.w*per[c.l]/rate;
-  if(!j.live){if(S.speaking&&(mute||j.tries>0&&ms>1500)){mute=true;j.live=true}else if(ms>(S.speaking?j.far?6000:2500:1300))again();return}
+  if(!j.live){if(S.speaking&&!told&&(mute||j.tries>0&&ms>1500)){mute=true;j.live=true}else if(ms>(S.speaking?j.far?6000:2500:1300))again(true);return}
   if(!S.speaking&&!S.pending){if(++j.gone>8)return over()}else j.gone=0;
-  if(ms>want*3+8000){j.n++;cancel();j.sum+=ms;j.k++;j.go=talk;return talk()}
-  on.position(j.id,j.sum+ms,(c.at+c.w*Math.min(1,ms/want))/j.C.w)};
- holds.push(hold);
- return{speak(L,o){const busy=!!job;if(busy)end('stopped','replaced');rate=o?.rate||1;return new Promise((ok,no)=>{job={L,i:0,n:0,k:0,C:[],ok,no,held:false};tk=setInterval(beat,100);on.state('speaking');next()})},
+  if(S.paused){if(++j.out>4)return lost()}else j.out=0; // this page never pauses the voice, so the device did
+  const w=left(j,c),need=w*per[c.l]/rate,since=now()-j.sign;
+  // too long without a word: at most what is left to say, and much sooner on a device that has been telling of every word
+  const s=steps[c.l],unit=per[c.l]/rate,word=s&&j.b>=0?wt(s.fine?c.t.slice(j.b,j.b+14):c.t.slice(j.b).match(/^\S*/)[0])*unit:0;
+  if(since>Math.min(need*(known[c.l]?1.8:3)+3000,s&&s.n>3&&known[c.l]&&j.b>=0?Math.max(2500,s.max*2.5,word*2+1500):1/0)){mute=false;return lost()}
+  on.position(j.id,j.sum+ms,(c.at+c.w-w+w*Math.min(1,since/need))/j.C.w)};
+ holds.push(hold);reads.push(()=>!!job&&!job.held);
+ return{speak(L,o){const busy=!!job;if(busy)end('stopped','replaced');rate=o?.rate||1;two=enBad<2;return new Promise((ok,no)=>{job={L,i:0,n:0,k:0,bad:0,C:[],ok,no,held:false};tk=setInterval(beat,100);on.state('speaking');next()})},
   pause:hold,resume(){const j=job;if(j?.held){j.held=false;on.state('speaking');later(j.go||next,60)}},stop(){end('stopped','stopped')},
-  setRate(r){rate=r;const j=job;if(j&&!j.held&&j.u&&j.go===talk){j.n++;cancel();later(talk,GAP)}}}};
+  setRate(r){rate=r;const j=job;if(j&&!j.held&&j.u&&j.go===talk){j.n++;j.u=null;cancel();later(talk,GAP)}}}};
 // ---------- the speaker button: a sound test, and what to do when nothing is heard ----------
 const HELP={ios:[['ปิดโหมดเงียบ (สวิตช์ข้างเครื่อง ปุ่มแอ็คชั่น หรือในศูนย์ควบคุม)','Turn off silent mode (side switch, Action button or Control Centre)'],['กดปุ่มเพิ่มเสียงตอนที่กำลังอ่าน และดูว่าไม่ได้ต่อหูฟังหรือลำโพงบลูทูธอยู่','Press volume up while it reads, and check that no Bluetooth headphones are connected'],['ถ้าเปิดจากในแอพอื่น เช่น LINE ให้เปิดลิงก์นี้ใน Safari','If this page is open inside another app, such as LINE, open the link in Safari'],['ถ้ายังเงียบ ไปที่ การตั้งค่า > การช่วยการเข้าถึง > หัวข้อการอ่านและพูด > เสียง > ไทย แล้วดาวน์โหลดเสียง','Still silent: Settings > Accessibility > the reading and speech section > Voices > Thai, and download a voice']],
 mac:[['ไปที่ การตั้งค่าระบบ > การช่วยการเข้าถึง > หัวข้อการอ่านและพูด แล้วเพิ่มเสียงไทย Kanya','System Settings > Accessibility > the reading and speech section, and add the Thai voice Kanya'],['เพิ่มเสียงเครื่อง และดูว่าเสียงไม่ได้ออกที่หูฟังหรือจออื่น','Turn the volume up, and check that sound is not going to headphones or another display'],['ดูที่แท็บว่ามีรูปลำโพงถูกปิดอยู่ไหม ถ้ามีให้กดเปิด','If the tab shows a muted speaker, click it']],
@@ -115,7 +144,7 @@ other:[['เปิดลิงก์นี้ใน Edge ซึ่งมีเ�
 let box=null,opt=null,chime=null;
 const T=(t,e)=>opt?.en?.()?e:t;
 const say=(m,c='')=>{const e=box.querySelector('.dv-r');e.textContent=m;e.dataset.c=c};
-const draw=()=>{const l=opt.en?.()?'en':'th',v=pick(l);box.innerHTML=`<h2>${T('ไม่ได้ยินเสียง?','No sound?')}</h2><button type="button" class="dv-t">${T('ทดสอบเสียง','Test the sound')}</button><p class="dv-r" role="status"></p><p class="dv-k">${T('ได้ยินแค่ติ๊ง = ติดที่เสียงอ่าน ดูข้อ 1<br>ไม่ได้ยินเลย = ติดที่ระดับเสียงหรือบลูทูธ ดูข้อ 2','Only the chime: the voice is blocked, see 1<br>Nothing at all: volume or Bluetooth, see 2')}</p><ol>${HELP[ios?'ios':android?'android':mac?'mac':'other'].map(h=>`<li>${T(...h)}</li>`).join('')}</ol><p class="dv-i">${T('เสียงที่ใช้','Voice')}: ${v?v.name.replace(/[<&]/g,'')+' '+v.lang+(l==='th'?' + '+(pick('en')?.name||'en-US').replace(/[<&]/g,''):''):!can?T('เบราว์เซอร์นี้ไม่มีระบบอ่านออกเสียง','this browser cannot speak'):T('ไม่พบในรายชื่อ','not in the list')+` (${all().length})`} · ${ios?'iOS':android?'Android':mac?'Mac':'PC'} · v4</p><button type="button" class="dv-x">${T('ปิด','Close')}</button>`;
+const draw=()=>{const l=opt.en?.()?'en':'th',v=pick(l);box.innerHTML=`<h2>${T('ไม่ได้ยินเสียง?','No sound?')}</h2><button type="button" class="dv-t">${T('ทดสอบเสียง','Test the sound')}</button><p class="dv-r" role="status"></p><p class="dv-k">${T('ได้ยินแค่ติ๊ง = ติดที่เสียงอ่าน ดูข้อ 1<br>ไม่ได้ยินเลย = ติดที่ระดับเสียงหรือบลูทูธ ดูข้อ 2','Only the chime: the voice is blocked, see 1<br>Nothing at all: volume or Bluetooth, see 2')}</p><ol>${HELP[ios?'ios':android?'android':mac?'mac':'other'].map(h=>`<li>${T(...h)}</li>`).join('')}</ol><p class="dv-i">${T('เสียงที่ใช้','Voice')}: ${v?v.name.replace(/[<&]/g,'')+' '+v.lang+(l==='th'?' + '+(pick('en')?.name||'en-US').replace(/[<&]/g,''):''):!can?T('เบราว์เซอร์นี้ไม่มีระบบอ่านออกเสียง','this browser cannot speak'):T('ไม่พบในรายชื่อ','not in the list')+` (${all().length})`} · ${ios?'iOS':android?'Android':mac?'Mac':'PC'} · v5</p><button type="button" class="dv-x">${T('ปิด','Close')}</button>`;
  box.querySelector('.dv-x').onclick=()=>box.close();
  box.querySelector('.dv-t').onclick=async()=>{fails=0;opt.halt?.();say(T('กำลังเล่น...','Playing...'));chime??=wav(.7,t=>.6*Math.exp(-5*t)*Math.sin(2*Math.PI*(t<.18?880:1175)*t));chime.currentTime=0;play(chime);await new Promise(r=>setTimeout(r,900));if(!box.open)return;
   try{await test.speak([{id:0,lang:l,text:T('ทดสอบเสียงไทยสลับกับ English voice test ได้ยินทั้งสองเสียงไหม','Sound test. One, two, three. Can you hear this?')}],{rate:1});say(T('เล่นจบแล้ว ควรได้ยินเสียงติ๊ง แล้วตามด้วยเสียงคนพูด','Finished. You should have heard a chime, then a voice'),'ok');tellAll()}
