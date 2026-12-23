@@ -100,7 +100,7 @@ const aud=()=>ch&&(Lang.en?ch.audioEn:ch.audio);
 const recOf=async()=>{if(!aud())return null;const T=await(times[aud()]??=fetch(aud()+'.json').then(r=>r.ok?r.json():null).catch(()=>null)),r=T?.[sec[0]];return r&&r.t.length===P.length&&r.h===hash(P.map((p,i)=>say(i)).join('\n'))?r.t:null};
 const cues=i=>(P[i].dataset.c||'').split('|'),stage=()=>$('.stage');
 const show=(i,k)=>{sub=k;const s=stage();if(s)Stage.point(s,i?cues(i)[k]:'')};
-const tell=m=>$('#now').textContent=(m&&String(m))||(aud()?sec?.[1]||'':own&&!sound?BI('แตะรูปลำโพงเพื่อเปิดเสียง','Tap the speaker to turn on sound'):Voice.kind==='silent'?BI('เครื่องนี้ไม่มีเสียง กดเล่นเพื่อดูลูกศรเดินตามข้อความ','This device has no voice. Press play to follow the arrow with the text'):sec?sec[1]:'');
+const tell=m=>$('#now').textContent=(m&&String(m))||(aud()?sec?.[1]||'':own&&!sound?BI('แตะรูปลำโพงเพื่อเปิดเสียง','Tap the speaker to turn on sound'):Voice.kind==='silent'?BI('เครื่องนี้ไม่มีเสียง แตะรูปลำโพงเพื่อดูวิธีแก้','This device has no voice. Tap the speaker for help'):sec?sec[1]:'');
 function mark(i,quiet){
  tm.forEach(clearTimeout);tm=[];P.forEach((p,k)=>p.classList.toggle('on',k===i));cur=i;$('#seek').value=i;mem.at=i;mem.last=route;save();show(i,0);
  if(quiet)cues(i).forEach((c,k)=>k&&tm.push(setTimeout(()=>show(i,k),k*1300)));
@@ -110,13 +110,13 @@ function mark(i,quiet){
 }
 const icon=()=>{const p=state==='speaking';$('#pp svg').innerHTML=p?ICON.pause:ICON.play;$('#pp').setAttribute('aria-label',p?BI('หยุดชั่วคราว','Pause'):BI('เล่น','Play'))};
 function halt(){run++;tm.forEach(clearTimeout);if(state!=='idle')Voice.stop();state='idle';icon()}
-const WHY={rate_limited:BI.l('ฟังไปเยอะแล้ว ระบบขอพักเสียงสักครู่ กดถัดไปเพื่อดูรูปต่อได้','The voice needs a short rest. Press next to keep looking at the pictures'),busy:BI.l('ไมค์กำลังใช้งานอยู่ ปิดก่อนแล้วกดเล่นใหม่','The microphone is in use. Close it and press play again'),no_gesture:BI.l('แตะเล่นอีกครั้ง','Tap play again'),unavailable:BI.l('ตอนนี้เสียงใช้ไม่ได้ กดถัดไปเพื่อดูรูปได้','The voice is not available now. Press next to see the pictures'),upstream_error:BI.l('เสียงสะดุด กดเล่นต่อได้','The voice was interrupted. Press play to go on')};
+const WHY={rate_limited:BI.l('ฟังไปเยอะแล้ว ระบบขอพักเสียงสักครู่ กดถัดไปเพื่อดูรูปต่อได้','The voice needs a short rest. Press next to keep looking at the pictures'),busy:BI.l('ไมค์กำลังใช้งานอยู่ ปิดก่อนแล้วกดเล่นใหม่','The microphone is in use. Close it and press play again'),no_gesture:BI.l('แตะเล่นอีกครั้ง','Tap play again'),unavailable:BI.l('เสียงไม่ออก แตะรูปลำโพงเพื่อดูวิธีแก้','No sound. Tap the speaker for help'),upstream_error:BI.l('เสียงสะดุด กดเล่นต่อได้','The voice was interrupted. Press play to go on')};
 async function play(i){
  const my=++run,here=route,rec=await recOf();if(my!==run)return;if(!rec){if(Voice.kind==='wait')tell(BI('กำลังเตรียมเสียง','Preparing the voice'));await Voice.ready;if(my!==run)return}
  const L=P.slice(i).map((p,k)=>({text:say(i+k),id:String(i+k),gapBeforeMs:i+k===1?600:i+k&&!p.previousElementSibling?350:0,...(rec?{s:rec[i+k][0],e:rec[i+k][1]}:{})}));
  mark(i);tell();
  try{await Voice.speak(L,{rate,src:rec?`${aud()}/${sec[0]}.mp3`:''});if(my!==run)return;mem.done[here]=1;mem.at=0;save();const n=near(1);if(n&&n.c===ch)await go(key(n.c,n.s),{play:!!Book.data[ch.id].topics[n.s[0]]?.text,at:0});else{drawToc();cur=-1;P.forEach(p=>p.classList.remove('on'));tell(BI('จบบทนี้แล้ว','End of the chapter'))}}
- catch(e){if(my!==run)return;state='idle';icon();const c=e?.code;if(c==='not_granted'){Voice.off();await Voice.ready;tell()}else tell(own&&!sound?'':WHY[c])}
+ catch(e){if(my!==run)return;state='idle';icon();const c=e?.code;if(c==='not_granted'){Voice.off();await Voice.ready;tell()}else{tell(own&&!sound?'':WHY[c]);if(c==='unavailable'&&Voice.kind!=='claude')DeviceVoice.help()}}
 }
 const step=d=>{const i=Math.min(P.length-1,Math.max(0,cur<0?0:cur+d));state==='idle'?mark(i,true):play(i)};
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
@@ -128,6 +128,7 @@ Voice.on.line=id=>{const i=+id;if(i>=P.length)return;if(cur>=0&&cur!==i&&heard>8
 // a sentence that names several parts moves the arrow along by the time heard
 Voice.on.position=(id,ms,part)=>{if(+id!==cur||!P[cur])return;heard=ms;const c=cues(cur);if(c.length>1){const k=Math.min(c.length-1,Math.floor((part??ms/(say(cur).length*mpc))*c.length));if(k>sub)show(cur,k)}};
 Voice.on.sound=v=>{sound=v;tell()};
-Voice.ready.then(async()=>{const s=$('#slot');s.hidden=false;own=await Voice.button(s);s.hidden=!own;if(own)sound=false;if(sec&&state==='idle')tell()});
+Voice.on.busy=()=>state!=='idle';
+Voice.ready.then(async()=>{const s=$('#slot');s.hidden=false;own=await Voice.button(s);s.hidden=!own;if(own)sound=false;else if(Voice.kind!=='claude')DeviceVoice.button(s,{halt,en:()=>Lang.en});if(sec&&state==='idle')tell()});
 return{async start(){const y=scrollY,again=!!route;hold=again;await go(location.hash.slice(1)||'home');hold=false;if(again&&route==='home'){scrollTo(0,y);$('#lang')?.focus({preventScroll:true})}}}
 })();
