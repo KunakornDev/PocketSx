@@ -439,7 +439,7 @@ const lef=()=>{fs(28);const L=(k,d,c,p)=>`<g data-k="${k}" class="g" data-c="${p
  +hid('ski',[500,440],'<path d="M500 392V502" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M500 392V502" stroke="#b0152a" stroke-width="7" stroke-linecap="round" stroke-dasharray="16 8"/>')+hid('mem',[500,450],'<path d="M474 448H526" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M474 448H526" stroke="#b0152a" stroke-width="8" stroke-linecap="round"/>')
  +hid('tub',[520,500],'<path d="M690 380C600 366 520 390 502 452V620" fill="none" stroke="#26130f" stroke-width="36" stroke-linecap="round"/><path d="M690 380C600 366 520 390 502 452V620" fill="none" stroke="#e9f1f5" stroke-width="28" stroke-linecap="round"/><ellipse cx="502" cy="570" rx="30" ry="42" fill="#cfe9f6" fill-opacity=".85" stroke="#26130f" stroke-width="4"/>')
  +lb(270,330,'Thyroid cartilage',430,360)+lb(270,470,'Cricothyroid|membrane',474,450)+lb(270,580,'Cricoid',470,484)+tx(660,560,'carotid','start',A_)+tx(700,470,'IJV','start',V_)})};
-const ndc=()=>{fs(26);return an(AN.ribF,{t:'Needle decompression and chest tube',vb:'20 80 960 860',keep:[],over:
+const ndc=()=>{fs(26);return an(AN.ribF,{t:'Needle decompression and chest tube',vb:'20 56 960 884',keep:[],over:
  `<g data-k="adu" data-c="146 522">${dot(146,522,22,'#ffd23f')}</g><g data-k="chi" data-c="730 292">${dot(730,292,22,'#ffd23f')}</g><path d="M730 120V700M190 260L132 880" stroke="#26130f" stroke-width="4" stroke-dasharray="6 12" stroke-linecap="round"/>`
  +hid('ndl',[120,560],'<path d="M30 620L146 522" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M30 620L146 522" stroke="#26130f" stroke-width="8" stroke-linecap="round"/><path d="M20 604L58 652L30 672L-4 628Z" fill="#e9f1f5" stroke="#26130f" stroke-width="5"/>')+hid('tub',[230,420],ln2('M30 720C80 660 110 580 146 522C220 470 280 380 300 250','#fff',34)+ln2('M30 720C80 660 110 580 146 522C220 470 280 380 300 250','#5fa0c4',26)+ln2('M30 720C80 660 110 580 146 522C220 470 280 380 300 250','#e6f4fa',11))
  +[[1,404,206],[2,408,296],[3,400,390],[4,384,478],[5,360,566]].map(([n,x,y])=>tx(x,y,n,'middle','#1f3a70')).join('')+tx(716,90,'midclavicular','end')+tx(700,390,'child: space 2|midclavicular','start','#b0152a')+tx(210,600,'adult: space 5|anterior to midaxillary','start','#b0152a')})};
@@ -501,4 +501,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch34',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch34'].fit={"acc":{"3":0.935},"skf":{"3":0.97,"11":0.846},"fcl":{"0":[0.972,"lacrimal|duct"]},"dpv":{"2":0.936,"4":0.94},"bld":{"3":0.897,"5":0.968},"urt":{"13":[1,"III: torn|through and below"]}};
+Book.data['ch34'].fit={"acc":{"3":0.935},"skf":{"3":0.97,"11":0.846},"fcl":{"0":[0.972,"lacrimal|duct"]},"dpv":{"2":0.936,"4":0.94},"bld":{"3":0.897,"5":0.968},"urt":{"13":[1,"III: torn|through and below",-0.35]}};

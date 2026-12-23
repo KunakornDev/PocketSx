@@ -5,27 +5,31 @@ const PDFEN=true; // English PDFs are in pdf/en/
 const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='pocketsx:v1';
 const ICON={play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>'},tick='<span class="dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4 10-10"/></svg></span>';
-let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const VER=(document.currentScript?.src.match(/v=(\w+)/)||[])[1]||'1',fresh=f=>f+'?v='+VER; // one number in index.html renews every file after an update
+let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(!mem.done||typeof mem.done!=='object')mem.done={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
-let route='',ch=null,sec=null,P=[],cur=-1,run=0,state='idle',own=false,sound=true,rate=mem.rate||1,mpc=Voice.MS()/rate,heard=0,sub=0,tm=[],query='',hold=false;
+// another tab of the site finished a topic: keep its ticks, or the next save here would wipe them
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{Object.assign(mem.done,JSON.parse(e.newValue).done);if(Book.chapters.length)drawToc()}catch(x){}});
+let route='',ch=null,sec=null,P=[],cur=-1,run=0,state='idle',own=false,sound=true,rate=+mem.rate||1,mpc=Voice.MS()/rate,heard=0,sub=0,tm=[],query='',hold=false;
 // ---------- routes: #home, #ch1, #ch1-wall ----------
 const secs=c=>c.sections,key=(c,s)=>`${c.id}-${s[0]}`,isDone=k=>!!mem.done[k];
 const find=r=>{const[a,b]=r.split('-'),c=Book.chapters.find(c=>c.id===a);if(!c)return null;return{c,s:secs(c).find(s=>s[0]===b)||secs(c)[0]}};
 const near=d=>{const L=Book.chapters.filter(c=>!c.read===!ch.read).flatMap(c=>secs(c).map(s=>({c,s}))),i=L.findIndex(x=>x.c===ch&&x.s===sec);return L[i+d]};
 async function go(r,o={}){
- r=r||'home';const f=find(r);route=f?key(f.c,f.s):'home';if(location.hash.slice(1)!==route)location.hash=route;
+ r=r||'home';const f=find(r);route=f?key(f.c,f.s):'home';if(location.hash.slice(1)!==route){if(o.fix)try{history.replaceState(history.state,'','#'+route)}catch(e){location.hash=route}else location.hash=route} // fix: a short or unknown address is corrected in place, so Back still leaves it
  halt();toc(false);if(!f){ch=sec=null;home();return}
- ch=f.c;sec=f.s;if(!Book.data[ch.id]){$('#main').innerHTML=`<p class="msg">${BI('กำลังเปิดบทเรียน','Opening the lesson')}</p>`;try{await load(ch)}catch(e){if(route===key(f.c,f.s))$('#main').innerHTML=`<p class="msg">${BI('เปิดบทนี้ไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง','This chapter could not open. Please reload the page')}</p>`;return}if(route!==key(f.c,f.s))return}
+ ch=f.c;sec=f.s;if(!Book.data[ch.id]){$('#main').innerHTML=`<p class="msg">${BI('กำลังเปิดบทเรียน','Opening the lesson')}</p>`;try{await load(ch)}catch(e){if(route===key(f.c,f.s)){$('#main').innerHTML=`<p class="msg">${BI('เปิดบทนี้ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง','This chapter could not open. Check the internet connection and try again')}<button type="button">${BI('ลองอีกครั้ง','Try again')}</button></p>`;$('.msg button').onclick=()=>go(route,o)}return}if(route!==key(f.c,f.s))return}
  topic(o);
 }
 // a chapter with read:1 is a plain reading page (appendix): no voice, no pictures, and it is never the "continue" lesson
 const nm=c=>c.read?`Appendix ${c.no}`:`${BI('บทที่','Chapter')} ${c.no}`;
-const load=c=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=c.file;s.onload=()=>Book.data[c.id]?ok():no();s.onerror=no;document.body.append(s)});
-addEventListener('hashchange',()=>{const r=location.hash.slice(1)||'home';if(r!==route)go(r)});
+const nmText=c=>`${BI('บทที่','chapter')} ${c.no}`;
+const load=c=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=fresh(c.file);s.onload=()=>Book.data[c.id]?ok():no();s.onerror=no;document.body.append(s)});
+addEventListener('hashchange',()=>{const r=location.hash.slice(1)||'home';if(r!==route)go(r,{fix:1})});
 // ---------- contents ----------
 const item=c=>s=>{const k=key(c,s);return`<li><a href="#${k}" class="${isDone(k)?'done':''}" ${k===route?'aria-current="page"':''}>${tick}<span>${esc(s[1])}</span></a></li>`};
 // a long chapter can set groups:{first topic id:"group name"}; each group folds, and the one being studied is open
-const items=(c,q)=>{const L=secs(c).filter(s=>!q||s[1].toLowerCase().includes(q)||c.title.toLowerCase().includes(q));if(!c.groups||q)return L.map(item(c)).join('');
+const items=(c,q)=>{let gr='';const has=t=>String(t).toLowerCase().includes(q),whole=q&&(has(c.title)||(c.has||[]).some(has)||q===String(c.no)||q===nmText(c)),L=secs(c).filter(s=>{gr=c.groups?.[s[0]]||gr;return!q||whole||has(s[1])||gr&&has(gr)});if(!c.groups||q)return L.map(item(c)).join('');
  const g=[];L.forEach(s=>{if(c.groups[s[0]]||!g.length)g.push({n:c.groups[s[0]]||'',s:[]});g.at(-1).s.push(s)});const now=Math.max(0,g.findIndex(x=>x.s.some(s=>key(c,s)===(route==='home'?mem.last:route))));
  return g.map((x,i)=>`<li class="grp"><details ${i===now?'open':''}><summary>${esc(x.n)}<small>${x.s.filter(s=>isDone(key(c,s))).length}/${x.s.length}</small></summary><ol class="secs">${x.s.map(item(c)).join('')}</ol></details></li>`).join('')};
 // ---------- PDF summary of a chapter (c.pdf in list.js) ----------
@@ -43,7 +47,7 @@ const drawToc=()=>{$('#toc').innerHTML=Book.chapters.map(c=>c.read?`<a class="al
 const toc=o=>{const t=$('#toc'),was=t.classList.contains('open');t.classList.toggle('open',o);$('#veil').hidden=!o;$('#menu').setAttribute('aria-expanded',o);if(o)(t.querySelector('[aria-current]')||t.querySelector('summary'))?.focus();else if(was)$('#menu').focus()};
 $('#menu').onclick=()=>toc(!$('#toc').classList.contains('open'));$('#veil').onclick=()=>toc(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#toc').classList.contains('open')){e.preventDefault();toc(false)}});
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();go(a.getAttribute('href').slice(1),{play:a.dataset.play!=null})});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go(a.getAttribute('href').slice(1),{play:a.dataset.play!=null})});
 // ---------- home ----------
 const row=(c,q)=>{
  if(!c.sections)return q&&![c.title,...c.has||[]].some(t=>t.toLowerCase().includes(q))?'':`<div class="wait">${c.pic?`<span class="face"><img src="img/${esc(c.pic)}.webp" alt="" width="60" height="60" loading="lazy"><span class="no">${esc(c.no)}</span></span>`:`<span>${esc(c.no)}</span>`}${esc(c.title)}</div>`;
@@ -53,7 +57,7 @@ const total=l=>l.reduce((n,c)=>n+(c.has?c.has.length:+c.no?1:0),0);
 const chapList=q=>Book.parts.map(p=>{const b=p.chapters.map(c=>row(c,q)).join('');return b&&(p.fold?`<details class="fold" ${q?'open':''}><summary><h3 class="part">${esc(p.part)}</h3><small>${esc(p.fold)}</small></summary>${b}</details>`:`<h3 class="part">${esc(p.part)}</h3>${b}`)}).join('')||`<p class="msg">${BI('ไม่เจอหัวข้อนี้ ลองคำอื่น','Nothing found. Try another word')}</p>`;
 // the box that chooses the language: the contents and any open chapter are read again in the new one
 const langBox=()=>`<label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3z"/></svg><span>${BI('ภาษา','Language')}</span><select id="lang"><option value="th" lang="th" ${Lang.en?'':'selected'}>ภาษาไทย</option><option value="en" lang="en" ${Lang.en?'selected':''}>English</option></select><svg class="dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></label>`;
-function setLang(v){halt();Lang.set(v);Voice.relang();mpc=Voice.MS()/rate;query='';Book.data={};const s=document.createElement('script');s.src='chapters/list.js';document.body.append(s)}
+function setLang(v){halt();Lang.set(v);Voice.relang();mpc=Voice.MS()/rate;query='';Book.data={};const s=document.createElement('script');s.src=fresh('chapters/list.js');s.onerror=()=>{Lang.set(v==='en'?'th':'en');Voice.relang();App.start()};document.body.append(s)}
 function home(){
  const f=mem.last&&find(mem.last),c0=Book.chapters[0];document.title='Pocket Sx';$('#where').textContent='';$('#bar').hidden=true;
  $('#main').innerHTML=`<section class="hero"><div><h1>Pocket Sx</h1><a class="go" data-play href="#${f?mem.last:key(c0,secs(c0)[0])}"><svg viewBox="0 0 24 24">${ICON.play}</svg>${f?`${BI('เรียนต่อ','Continue')}: ${esc(f.s[1])}`:`${BI('เริ่มบทที่','Start chapter')} ${c0.no}`}</a>${langBox()}</div>${Draw.cover()}</section>
@@ -88,7 +92,7 @@ function topic(o){
  <nav class="turn" aria-label="${BI('เปลี่ยนหัวข้อ','Change topic')}">${link(pv,BI('ก่อนหน้า','Previous'),'bk')}${link(nx,BI('ถัดไป','Next'),'fw')||`<a href="#home" class="fw"><small>${BI('จบแล้ว','Finished')}</small>${BI('กลับหน้ารวมบท','Back to all chapters')}</a>`}</nav></article>`;
  if(T.views)Stage.build($('.stage'),T,D);
  P=text?[$('.topic h1'),...$$('.lec span')]:[];P.forEach((p,i)=>p.onclick=()=>state==='idle'?mark(i,true):play(i));
- const at=o.at??(route===mem.last?Math.min(mem.at||0,P.length-1):0);mem.last=route;if(!text)mem.done[route]=1;save();
+ const at=o.at??(route===mem.last?Math.min(mem.at||0,P.length-1):0);mem.last=route;mem.at=Math.max(0,at);if(!text)mem.done[route]=1;save();
  $('#bar').hidden=!P.length;$('#seek').max=Math.max(1,P.length-1);$('#seek').value=0;cur=-1;$$('.topic h1,.lec span').forEach(e=>e.classList.remove('on'));scrollTo(0,0);drawToc();
  if(P.length){if(at>0&&!o.play){cur=at;$('#seek').value=at}tell();if(o.play)play(Math.max(0,at))}
 }
@@ -98,15 +102,15 @@ const say=i=>{if(i)return P[i].textContent.replace(/\s+/g,' ').trim();const n=se
 const hash=t=>{let h=2166136261;for(const c of t){h=Math.imul(h^c.codePointAt(0),16777619)}return(h>>>0).toString(36)},times={};
 const aud=()=>ch&&(Lang.en?ch.audioEn:ch.audio);
 const recOf=async()=>{if(!aud())return null;const T=await(times[aud()]??=fetch(aud()+'.json').then(r=>r.ok?r.json():null).catch(()=>null)),r=T?.[sec[0]];return r&&r.t.length===P.length&&r.h===hash(P.map((p,i)=>say(i)).join('\n'))?r.t:null};
-const cues=i=>(P[i].dataset.c||'').split('|'),stage=()=>$('.stage');
+const cues=i=>(P[i].dataset.c||'').split('|'),stage=()=>$('.stage'),WIDE=matchMedia('(min-width:860px),(orientation:landscape) and (max-height:500px) and (min-width:560px)'); // picture beside the words: same rule as in app.css
 const show=(i,k)=>{sub=k;const s=stage();if(s)Stage.point(s,i?cues(i)[k]:'')};
 const tell=m=>$('#now').textContent=(m&&String(m))||(aud()?sec?.[1]||'':own&&!sound?BI('แตะรูปลำโพงเพื่อเปิดเสียง','Tap the speaker to turn on sound'):Voice.kind==='silent'?BI('เครื่องนี้ไม่มีเสียง แตะรูปลำโพงเพื่อดูวิธีแก้','This device has no voice. Tap the speaker for help'):sec?sec[1]:'');
 function mark(i,quiet){
  tm.forEach(clearTimeout);tm=[];P.forEach((p,k)=>p.classList.toggle('on',k===i));cur=i;$('#seek').value=i;mem.at=i;mem.last=route;save();show(i,0);
  if(quiet)cues(i).forEach((c,k)=>k&&tm.push(setTimeout(()=>show(i,k),k*1300)));
  if(!i){scrollTo({top:0,behavior:calm?'auto':'smooth'});return}
- const s=stage(),wide=innerWidth>=860,off=s&&!wide?52+s.offsetHeight+10:70,r=P[i].getBoundingClientRect(),low=innerHeight-$('#bar').offsetHeight-8;
- if(r.top<off||r.bottom>low){let y=r.top-off-10;if(s&&wide)y=Math.min(y,s.parentElement.getBoundingClientRect().bottom-s.offsetHeight-66);scrollTo({top:scrollY+y,behavior:calm?'auto':'smooth'})}
+ const s=stage(),wide=WIDE.matches,hd=getComputedStyle($('#top')).position==='sticky'?52:0,off=s&&!wide?hd+s.offsetHeight+10:hd+18,r=P[i].getBoundingClientRect(),low=innerHeight-$('#bar').offsetHeight-8;
+ const cut=s&&wide&&s.getBoundingClientRect().bottom>low+4&&s.getBoundingClientRect().top>hd+16;if(r.top<off||r.bottom>low||cut){let y=r.top-off-10;if(cut&&r.top>=off)y=Math.min(y,s.getBoundingClientRect().top-hd-12);if(s&&wide)y=Math.min(y,s.parentElement.getBoundingClientRect().bottom-s.offsetHeight-hd-14);scrollTo({top:scrollY+y,behavior:calm?'auto':'smooth'})}
 }
 const icon=()=>{const p=state==='speaking';$('#pp svg').innerHTML=p?ICON.pause:ICON.play;$('#pp').setAttribute('aria-label',p?BI('หยุดชั่วคราว','Pause'):BI('เล่น','Play'))};
 function halt(){run++;tm.forEach(clearTimeout);if(state!=='idle')Voice.stop();state='idle';icon()}
@@ -130,5 +134,5 @@ Voice.on.position=(id,ms,part)=>{if(+id!==cur||!P[cur])return;heard=ms;const c=c
 Voice.on.sound=v=>{sound=v;tell()};
 Voice.on.busy=()=>state!=='idle';
 Voice.ready.then(async()=>{const s=$('#slot');s.hidden=false;own=await Voice.button(s);s.hidden=!own;if(own)sound=false;else if(Voice.kind!=='claude')DeviceVoice.button(s,{halt,en:()=>Lang.en});if(sec&&state==='idle')tell()});
-return{async start(){const y=scrollY,again=!!route;hold=again;await go(location.hash.slice(1)||'home');hold=false;if(again&&route==='home'){scrollTo(0,y);$('#lang')?.focus({preventScroll:true})}}}
+return{async start(){const y=scrollY,again=!!route;hold=again;await go(location.hash.slice(1)||'home',{fix:1});hold=false;if(again&&route==='home'){scrollTo(0,y);$('#lang')?.focus({preventScroll:true})}}}
 })();

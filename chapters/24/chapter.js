@@ -248,4 +248,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch24',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch24'].fit={"bld":{"3":0.897,"5":0.968},"tur":{"7":[1,"confusion,|blurred vision"],"8":0.826},"ile":{"2":[1,"Ileum|rejoined"]}};
+Book.data['ch24'].fit={"bld":{"3":0.897,"5":0.968},"tur":{"7":[0.78,"confusion,|blurred vision",-0.12],"8":0.826},"ile":{"2":[1,"Ileum|rejoined"]}};

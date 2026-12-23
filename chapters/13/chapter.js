@@ -329,4 +329,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch13',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch13'].fit={"dra":{"1":0.952,"3":0.865,"5":0.897,"7":0.933,"11":0.902},"flp":{"0":[1,"1. Find the tract, widen|the external opening"],"4":0.823},"lif":{"6":0.9},"alt":{"3":0.979}};
+Book.data['ch13'].fit={"dra":{"1":0.952,"3":0.865,"5":0.897,"7":0.933,"11":0.902},"flp":{"0":[1,"1. Find the tract, widen|the external opening",-0.75],"4":0.823},"lif":{"6":0.9},"alt":{"3":0.979}};

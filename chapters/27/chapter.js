@@ -461,4 +461,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch27',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch27'].fit={"nkv":{"2":[1,"(in the transverse|foramen)"]},"skf":{"3":0.97,"11":0.846},"mkd":{"6":0.902,"10":0.902},"crd":{"3":0.975},"inf":{"1":[1,"bulging anterior|fontanelle"],"6":[1,"large head|circumference"],"7":0.877},"koc":{"5":0.96}};
+Book.data['ch27'].fit={"nkv":{"2":[1,"(in the transverse|foramen)",0.56]},"skf":{"3":0.97,"11":0.846},"mkd":{"6":0.902,"10":0.902},"crd":{"3":0.975},"inf":{"1":[1,"bulging anterior|fontanelle"],"6":[1,"large head|circumference"],"7":0.877},"koc":{"5":0.96}};

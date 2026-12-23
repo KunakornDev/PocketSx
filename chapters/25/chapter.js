@@ -249,7 +249,7 @@ const ADD={
  ute:{flow:{asc:'up'},pulse:['ems','amp','toa']},
  fib:{grow:['int','sub','ser','ped']},
  cys:{grow:['fun','com','end','cor','hem','der']},
- tor:{more:()=>{fs(15);const S=[AN.uteF,AN.uteF_t1,AN.uteF_t2,AN.uteF_t3,AN.uteF_t4],B=[30,10,600,400];return aPop('twi',[240,230],S,{box:B,t:4,top:tx(16,384,'Twisted: vein blocks first|swollen, purple','start','#b0152a')})+aPop('det',[240,230],[AN.uteF_t4,AN.uteF_t3,AN.uteF_t2,AN.uteF_t1,AN.uteF],{box:B,back:0,t:4,top:tx(16,384,'Untwisted: color returns')})},swing:{twi:[5,0,1.4]}},
+ tor:{more:()=>{fs(15);const S=[AN.uteF,AN.uteF_t1,AN.uteF_t2,AN.uteF_t3,AN.uteF_t4],B=[30,10,600,400];return aPop('twi',[240,230],S,{box:B,t:4,top:tx(16,368,'Twisted: vein blocks first|swollen, purple','start','#b0152a')})+aPop('det',[240,230],[AN.uteF_t4,AN.uteF_t3,AN.uteF_t2,AN.uteF_t1,AN.uteF],{box:B,back:0,t:4,top:tx(16,384,'Untwisted: color returns')})},swing:{twi:[5,0,1.4]}},
  ecx:{more:()=>{fs(15);const S=[AN.uteF,AN.uteF_e1,AN.uteF_e2,AN.uteF_e3,AN.uteF_e4],B=[30,10,600,400];return aPop('rup',[130,80],S,{box:B,back:0,t:5,top:tx(330,384,'ampulla ruptures, blood fills the abdomen','middle','#b0152a')})},pulse:['rup']},
  pel:{swing:{cys:[-8,10,2.4],rec:[-8,10,2.4]}},
  ovs:{rise:['asc']},
@@ -261,4 +261,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch25',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch25'].fit={"cys":{"1":0.828},"tor":{"5":0.734,"8":0.734,"10":0.734},"ecx":{"7":0.902,"8":[0.6,"ampulla ruptures,|blood fills the abdomen"]},"cer":{"7":[1,"through the|basement membrane"]}};
+Book.data['ch25'].fit={"cys":{"1":0.828},"tor":{"5":0.734,"8":0.734,"10":0.734},"ecx":{"7":0.902,"8":[0.6,"ampulla ruptures,|blood fills the abdomen"]},"cer":{"7":[1,"through the|basement membrane",0.3]}};

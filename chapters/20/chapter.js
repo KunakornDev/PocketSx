@@ -175,4 +175,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch20',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch20'].fit={"dev":{"4":[1,"35–39.9 +|comorbidity"]},"ihs":{"1":0.809,"5":0.909}};
+Book.data['ch20'].fit={"dev":{"4":[1,"35–39.9 +|comorbidity",0.45]},"ihs":{"1":0.809,"5":0.909}};

@@ -1,3 +1,5 @@
+// a browser too old for device-voice.js (Safari before 16.4) still gets the whole site, without the voice
+if(typeof DeviceVoice==='undefined')self.DeviceVoice={can:false,fails:0,usable:()=>false,listed:async()=>{},watch(){},button(){},help(){}};
 // One interface over four voices: a recorded sound file when the chapter has one, Claude's voice inside Claude, the device's own Thai or English voice on any other site, or silent timing.
 // speak(lines,{rate,src}) resolves when the lines end; events: state(name), line(id), position(id, ms, share of the line heard).
 // src: a sound file; each line then carries s and e, its start and end in seconds.

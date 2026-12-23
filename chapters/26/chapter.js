@@ -276,4 +276,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch26',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch26'].fit={"tgd":{"1":0.829},"mou":{"5":0.938},"lar":{"6":0.822,"8":0.926,"12":[1,"sensation|above the cords"]},"sal":{"1":[0.902,"more|malignant"],"4":0.902}};
+Book.data['ch26'].fit={"tgd":{"1":0.829},"mou":{"5":0.938},"lar":{"6":0.822,"8":0.926,"12":[1,"sensation|above the cords",0.4]},"sal":{"1":[0.902,"more|malignant"],"4":0.902}};

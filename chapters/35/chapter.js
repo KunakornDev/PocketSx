@@ -406,4 +406,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch35',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch35'].fit={"cea":{"16":0.959},"oar":{"1":0.849},"evg":{"0":0.904},"byp":{"0":[1,"aortoiliac|occlusion"]},"zns":{"0":0.734,"1":0.95,"2":0.734,"3":0.734,"4":0.95,"5":0.95,"6":[0.753,"descending|thoracic"],"7":[0.757,"celiac,|SMA, renal"],"8":0.95,"9":0.95,"10":[0.734,"to the|innominate"],"11":0.95},"abi":{"2":0.87},"gro":{"1":[1,"femoral vein:|most medial"],"4":0.941},"ulr":{"1":0.929}};
+Book.data['ch35'].fit={"cea":{"16":0.959},"oar":{"1":0.849},"evg":{"0":0.904},"byp":{"0":[1,"aortoiliac|occlusion"]},"zns":{"0":0.734,"1":0.95,"2":0.734,"3":0.734,"4":0.95,"5":0.95,"6":[0.753,"descending|thoracic",0.6],"7":[0.757,"celiac,|SMA, renal",0.6],"8":0.95,"9":0.95,"10":[0.734,"to the|innominate",0.6],"11":0.95},"abi":{"2":0.87},"gro":{"1":[1,"femoral vein:|most medial"],"4":0.941},"ulr":{"1":0.929}};

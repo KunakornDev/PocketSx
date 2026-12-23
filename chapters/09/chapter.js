@@ -442,7 +442,7 @@ const hia=()=>{fs(26);const ES=(y,x=236)=>ln2(`M236 -20V60C236 90 ${x} 100 ${x} 
  +P(2,'t3','Type III: both together','GEJ and fundus both go up',`${ES(130,196)}<path d="M174 126C166 160 176 206 186 236${body(186,340)}C330 210 346 190 366 160C396 96 356 36 296 40C244 44 226 96 218 126Z" ${ST}/>${dia(180,350)}${G(174,128)}`)
  +P(3,'t4','Type IV: other organs go up too','such as colon, spleen',`${ES(136,186)}<path d="M164 132C158 166 172 206 180 236${body(180,350)}C330 206 336 176 330 146C320 90 262 80 230 100C214 110 210 120 208 132Z" ${ST}/><path d="M392 300C388 220 384 170 392 120C396 70 350 50 326 76C308 100 316 150 322 200C326 240 326 260 322 300" fill="none" stroke="#7a3c2c" stroke-width="46" stroke-linecap="round"/><path d="M392 300C388 220 384 170 392 120C396 70 350 50 326 76C308 100 316 150 322 200C326 240 326 260 322 300" fill="none" stroke="#d29680" stroke-width="37" stroke-linecap="round" stroke-dasharray="26 4"/>${dia(174,420)}${G(164,134)}`),'aria-label="4 types of hiatal hernia"')};
 const apr=()=>{fs(25);const I=d=>hln(d,'#b0152a',13,'stroke-dasharray="22 9"'),A=(x,y)=>Draw.star(x,y,38),P=(i,k,t,sub,s)=>`<g data-k="${k}" data-c="${i%2*500+250} ${(i>>1)*520+190}">${pic(AN.esoT,i%2*500+34,(i>>1)*520+8,430,{box:[0,0,960,980],over:ln2(EPp,'#8c4a3e',34)+ln2(EPp,'#e8a08a',26)+s})}</g>${tx(i%2*500+250,(i>>1)*520+476,t+'|'+sub,'middle')}`;
- return svg('0 0 1000 1030',P(0,'ivo','Ivor Lewis','laparotomy + right thoracotomy',I('M480 730V970')+I('M90 500C170 560 270 590 370 580')+A(476,430))+P(1,'mck','McKeown','add a neck incision',I('M480 730V970')+I('M90 500C170 560 270 590 370 580')+I('M556 110L526 262')+A(470,200))
+ return svg('0 0 1000 1044',P(0,'ivo','Ivor Lewis','laparotomy + right thoracotomy',I('M480 730V970')+I('M90 500C170 560 270 590 370 580')+A(476,430))+P(1,'mck','McKeown','add a neck incision',I('M480 730V970')+I('M90 500C170 560 270 590 370 580')+I('M556 110L526 262')+A(470,200))
  +P(2,'tra','Transhiatal','laparotomy + neck incision, chest not opened',I('M480 730V970')+I('M556 110L526 262')+A(470,200))+P(3,'lef','Left thoracoabdominal','single left incision',I('M480 860C560 800 640 740 740 690C800 660 850 630 890 580')+A(478,560)),'aria-label="4 types of esophagectomy"')};
 const R2={tor,gej,nis,con,tho,hia,apr};
 
@@ -467,4 +467,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch9',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch9'].fit={"lay":{"17":[0.896,"aorta,|trachea"]},"mno":{"1":0.923,"3":0.811,"7":0.86},"nis":{"2":0.968},"wrp":{"7":0.952,"9":0.91},"vol":{"0":0.898}};
+Book.data['ch9'].fit={"lay":{"17":[0.896,"aorta,|trachea",-0.5]},"mno":{"1":0.923,"3":0.811,"7":0.86},"nis":{"2":0.968},"wrp":{"7":0.952,"9":0.91},"vol":{"0":0.898}};

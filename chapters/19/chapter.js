@@ -288,4 +288,4 @@ const ADD={
 return[R2,R2Z,ADD]})();
 Book.add('ch19',Draw.addOn(Draw.r2({topics,views:{...V,...GV},names:{...GN,...n1},titles:{...GT,...t1},labels:{...GL,...L}},R2,R2Z),ADD));
 }
-Book.data['ch19'].fit={"skn":{"13":[1,"from the top to|the deepest point"]},"typ":{"1":0.83,"9":0.883},"bio":{"7":0.946},"ker":{"1":0.97,"7":0.892,"9":0.929},"lim":{"1":0.773,"2":[0.773,"femoral|a., v."]}};
+Book.data['ch19'].fit={"skn":{"13":[1,"from the top to|the deepest point",0.4]},"typ":{"1":0.83,"9":0.883},"bio":{"7":0.946},"ker":{"1":0.97,"7":0.892,"9":0.929},"lim":{"1":0.773,"2":[0.773,"femoral|a., v."]}};
