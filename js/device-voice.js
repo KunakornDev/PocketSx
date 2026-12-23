@@ -6,6 +6,7 @@
 //   and while one plays the speech is heard too: a clip of silence is started inside the tap, before the first word, and loops while reading.
 // - Safari drops a phrase said right after cancel(), and one phrase that never ends blocks all later ones, so a phrase with no sign of life is cleared and said again.
 // Words in English letters are read by the English voice and the rest by the Thai voice, back and forth inside one line (see: two voices in one line).
+// - A browser may go on talking after the reader has left the page or reloaded it, so leaving the page stops the voice (see: leaving).
 // - A long text can be cut off and a paused one may not resume, so lines are read in short pieces and a held piece starts again.
 const DeviceVoice=(()=>{
 const S=self.speechSynthesis||null,U=self.SpeechSynthesisUtterance||null,A=navigator.userAgent||'',now=()=>performance.now(),can=!!(S&&U);
@@ -71,6 +72,9 @@ const parts=(t,l)=>{t=roman(t);if(l==='en')return[{l,t:eng(t)}];
  return R.map(r=>({l:r.l,t:r.l==='en'?eng(r.t):r.t.replace(/\s+/g,' ').trim()})).filter(r=>/[\p{L}\d]/u.test(r.t))};
 let two=true; // false after the English voice stayed silent: the Thai voice then reads everything
 const pieces=(t,l)=>{const C=[];let at=0;(two&&(l==='en'||usable('en'))?parts(t,l):[{l,t}]).forEach(r=>cut(r.t).forEach(x=>{const w=wt(x);C.push({t:x,l:r.l,w,at});at+=w}));C.w=at||1;return C};
+// ---------- leaving ----------
+const holds=[];
+addEventListener('pagehide',()=>{holds.forEach(f=>f());if(can&&(S.speaking||S.pending))cancel();clearTimeout(calmT);calm?.pause()});
 // make(on): speak(lines,{rate}) resolves when the lines end. A line = {text, id, lang:'th'|'en', gapBeforeMs}. on: state(name), line(id), position(id, ms, share read).
 // It rejects with {code}: stopped, no_gesture, or unavailable (no sound could be started).
 const make=on=>{let job=null,rate=1,per={th:88,en:75},tk=0,heard=false,mute=false; // per = ms per unit of wt() for each voice, learned while reading; mute = this browser does not report the start of a phrase
@@ -99,6 +103,7 @@ const make=on=>{let job=null,rate=1,per={th:88,en:75},tk=0,heard=false,mute=fals
   if(!S.speaking&&!S.pending){if(++j.gone>8)return over()}else j.gone=0;
   if(ms>want*3+8000){j.n++;cancel();j.sum+=ms;j.k++;j.go=talk;return talk()}
   on.position(j.id,j.sum+ms,(c.at+c.w*Math.min(1,ms/want))/j.C.w)};
+ holds.push(hold);
  return{speak(L,o){const busy=!!job;if(busy)end('stopped','replaced');rate=o?.rate||1;return new Promise((ok,no)=>{job={L,i:0,n:0,k:0,C:[],ok,no,held:false};tk=setInterval(beat,100);on.state('speaking');next()})},
   pause:hold,resume(){const j=job;if(j?.held){j.held=false;on.state('speaking');later(j.go||next,60)}},stop(){end('stopped','stopped')},
   setRate(r){rate=r;const j=job;if(j&&!j.held&&j.u&&j.go===talk){j.n++;cancel();later(talk,GAP)}}}};

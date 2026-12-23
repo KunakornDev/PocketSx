@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='pocketsx:v1';
 const ICON={play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>'},tick='<span class="dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4 10-10"/></svg></span>';
 const VER=(document.currentScript?.src.match(/v=(\w+)/)||[])[1]||'1',fresh=f=>f+'?v='+VER; // one number in index.html renews every file after an update
-let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(!mem.done||typeof mem.done!=='object')mem.done={};if(typeof mem.last!=='string')mem.last='';
+let mem={done:{},last:'',at:0,rate:1};try{mem={...mem,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(!mem.done||typeof mem.done!=='object')mem.done={};if(typeof mem.last!=='string')mem.last='';if(!(mem.at>=0))mem.at=0;if(![1,1.2,1.4,.8].includes(mem.rate))mem.rate=1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
 // another tab of the site finished a topic: keep its ticks, or the next save here would wipe them
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{Object.assign(mem.done,JSON.parse(e.newValue).done);if(Book.chapters.length)drawToc()}catch(x){}});
@@ -16,9 +16,9 @@ const secs=c=>c.sections,key=(c,s)=>`${c.id}-${s[0]}`,isDone=k=>!!mem.done[k];
 const find=r=>{const[a,b]=r.split('-'),c=Book.chapters.find(c=>c.id===a);if(!c)return null;return{c,s:secs(c).find(s=>s[0]===b)||secs(c)[0]}};
 const near=d=>{const L=Book.chapters.filter(c=>!c.read===!ch.read).flatMap(c=>secs(c).map(s=>({c,s}))),i=L.findIndex(x=>x.c===ch&&x.s===sec);return L[i+d]};
 async function go(r,o={}){
- r=r||'home';const f=find(r);route=f?key(f.c,f.s):'home';if(location.hash.slice(1)!==route){if(o.fix)try{history.replaceState(history.state,'','#'+route)}catch(e){location.hash=route}else location.hash=route} // fix: a short or unknown address is corrected in place, so Back still leaves it
+ r=r||'home';document.querySelectorAll('dialog[open]').forEach(d=>d.close());const f=find(r);route=f?key(f.c,f.s):'home';if(location.hash.slice(1)!==route){if(o.fix)try{history.replaceState(history.state,'','#'+route)}catch(e){location.hash=route}else location.hash=route} // fix: a short or unknown address is corrected in place, so Back still leaves it
  halt();P=[];cur=-1;hurry=false;toc(false);if(!f){ch=sec=null;home();return}
- ch=f.c;sec=f.s;if(!Book.data[ch.id]){$('#main').innerHTML=`<p class="msg">${BI('กำลังเปิดบทเรียน','Opening the lesson')}</p>`;try{await load(ch)}catch(e){if(route===key(f.c,f.s)){$('#main').innerHTML=`<p class="msg">${BI('เปิดบทนี้ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง','This chapter could not open. Check the internet connection and try again')}<button type="button">${BI('ลองอีกครั้ง','Try again')}</button></p>`;$('.msg button').onclick=()=>go(route,o)}return}if(route!==key(f.c,f.s))return}
+ ch=f.c;sec=f.s;if(!Book.data[ch.id]){$('#main').innerHTML=`<p class="msg">${BI('กำลังเปิดบทเรียน','Opening the lesson')}</p>`;try{await load(ch)}catch(e){hurry=false;if(route===key(f.c,f.s)){$('#bar').hidden=true;$('#main').innerHTML=`<p class="msg">${BI('เปิดบทนี้ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง','This chapter could not open. Check the internet connection and try again')}<button type="button">${BI('ลองอีกครั้ง','Try again')}</button></p>`;$('.msg button').onclick=()=>go(route,o)}return}if(route!==key(f.c,f.s))return}
  topic(o);
 }
 // a chapter with read:1 is a plain reading page (appendix): no voice, no pictures, and it is never the "continue" lesson
