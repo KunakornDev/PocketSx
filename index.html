@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>Pocket Sx</title>
+<meta name="claude:search" content="Thai and English surgery course site that teaches chapter by chapter with pictures and a read-aloud voice. The reader chooses Thai or English, picks a chapter or topic from the contents, presses play, and an arrow points at each part of the picture as it is spoken; progress is remembered on the device. Crimson and white, tissue-coloured drawings. Also: audio textbook, surgical atlas, study player, open laparotomy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head><body>
+<header id="top"><button id="menu" class="ic" aria-label="เปิดสารบัญ" data-th="เปิดสารบัญ" data-en="Open the contents" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><a href="#home" id="brand">Pocket Sx</a><span id="where"></span></header>
+<div id="veil" hidden></div>
+<div id="app"><aside id="toc" aria-label="สารบัญ" data-th="สารบัญ" data-en="Contents"></aside><main id="main" tabindex="-1"><p class="msg"></p></main></div>
+<div id="bar" role="region" aria-label="ตัวเล่นเสียง" data-th="ตัวเล่นเสียง" data-en="Voice player" hidden>
+ <input type="range" id="seek" min="0" value="0" aria-label="ตำแหน่งในหัวข้อ" data-th="ตำแหน่งในหัวข้อ" data-en="Place in the topic">
+ <div class="row"><span id="slot" hidden></span><p id="now" role="status"></p>
+ <button id="prev" class="ic" aria-label="ประโยคก่อน" data-th="ประโยคก่อน" data-en="Previous sentence"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+ <button id="pp" class="ic" aria-label="เล่น"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+ <button id="next" class="ic" aria-label="ประโยคถัดไป" data-th="ประโยคถัดไป" data-en="Next sentence"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+ <button id="sp" aria-label="ความเร็วเสียง" data-th="ความเร็วเสียง" data-en="Voice speed">1×</button></div>
+</div>
+<script src="js/lang.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/app.js"></script>
+<script src="chapters/list.js"></script>
+</body></html>
