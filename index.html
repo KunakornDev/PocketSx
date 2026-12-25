@@ -1,28 +1,28 @@
 <!DOCTYPE html>
-<html lang="th"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <title>Pocket Sx</title>
 <meta name="claude:search" content="Thai and English surgery course site that teaches chapter by chapter with pictures and a read-aloud voice. The reader chooses Thai or English, picks a chapter or topic from the contents, presses play, and an arrow points at each part of the picture as it is spoken; progress is remembered on the device. Crimson and white, tissue-coloured drawings. Also: audio textbook, surgical atlas, study player, open laparotomy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b0152a'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='32' font-weight='700' text-anchor='middle' fill='%23fff'%3ESx%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 </head><body>
-<header id="top"><button id="menu" class="ic" aria-label="เปิดสารบัญ" data-th="เปิดสารบัญ" data-en="Open the contents" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><a href="#home" id="brand">Pocket Sx</a><span id="where"></span></header>
+<header id="top"><button id="menu" class="ic" aria-label="Open the contents" data-th="เปิดสารบัญ" data-en="Open the contents" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><a href="#home" id="brand">Pocket Sx</a><span id="where"></span></header>
 <div id="veil" hidden></div>
-<div id="app"><aside id="toc" aria-label="สารบัญ" data-th="สารบัญ" data-en="Contents"></aside><main id="main" tabindex="-1"><p class="msg"></p></main></div>
-<div id="bar" role="region" aria-label="ตัวเล่นเสียง" data-th="ตัวเล่นเสียง" data-en="Voice player" hidden>
- <input type="range" id="seek" min="0" value="0" aria-label="ตำแหน่งในหัวข้อ" data-th="ตำแหน่งในหัวข้อ" data-en="Place in the topic">
+<div id="app"><aside id="toc" aria-label="Contents" data-th="สารบัญ" data-en="Contents"></aside><main id="main" tabindex="-1"><p class="msg"></p></main></div>
+<div id="bar" role="region" aria-label="Voice player" data-th="ตัวเล่นเสียง" data-en="Voice player" hidden>
+ <input type="range" id="seek" min="0" value="0" aria-label="Place in the topic" data-th="ตำแหน่งในหัวข้อ" data-en="Place in the topic">
  <div class="row"><span id="slot" hidden></span><p id="now" role="status"></p>
- <button id="prev" class="ic" aria-label="ประโยคก่อน" data-th="ประโยคก่อน" data-en="Previous sentence"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
- <button id="pp" class="ic" aria-label="เล่น"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
- <button id="next" class="ic" aria-label="ประโยคถัดไป" data-th="ประโยคถัดไป" data-en="Next sentence"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
- <button id="sp" aria-label="ความเร็วเสียง" data-th="ความเร็วเสียง" data-en="Voice speed">1×</button></div>
+ <button id="prev" class="ic" aria-label="Previous sentence" data-th="ประโยคก่อน" data-en="Previous sentence"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+ <button id="pp" class="ic" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+ <button id="next" class="ic" aria-label="Next sentence" data-th="ประโยคถัดไป" data-en="Next sentence"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+ <button id="sp" aria-label="Voice speed" data-th="ความเร็วเสียง" data-en="Voice speed">1×</button></div>
 </div>
-<script src="js/lang.js?v=10"></script>
-<script src="js/draw.js?v=10"></script>
-<script src="js/device-voice.js?v=10"></script>
-<script src="js/voice.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
-<script src="chapters/list.js?v=10"></script>
+<script src="js/lang.js?v=11"></script>
+<script src="js/draw.js?v=11"></script>
+<script src="js/device-voice.js?v=11"></script>
+<script src="js/voice.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
+<script src="chapters/list.js?v=11"></script>
 </body></html>
