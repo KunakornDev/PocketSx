@@ -13,6 +13,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 /* top bar and contents */
 #top{position:sticky;top:0;z-index:6;height:var(--top);display:flex;align-items:center;gap:6px;padding-inline:6px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #brand{font:700 19px/1 Cabin,sans-serif;color:var(--red);text-decoration:none;padding:12px 4px}#where{flex:1;text-align:right;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* TH | EN, on every page; the language in use is the filled half */
+#lg{flex:none;display:grid;place-items:center;padding:0;margin-left:4px}#lg span{display:flex;border:1.5px solid var(--red);border-radius:99px;overflow:hidden}#lg b{width:31px;font:700 13px/27px Cabin,sans-serif;text-align:center;color:var(--red)}@media(hover:hover){#lg:hover b{background:var(--tint)}}html[lang=th] #lg b:first-child,html[lang=en] #lg b:last-child{background:var(--red);color:var(--bg)}
 #toc{background:var(--bg);overflow-y:auto;padding:12px 12px 120px}
 #toc summary,.chap>summary{cursor:pointer;font-weight:700;padding:10px 8px;line-height:1.35}
 .secs{list-style:none;padding:0}.secs a{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:6px 8px;border-radius:8px;text-decoration:none;color:var(--ink);line-height:1.35;font-size:16px}

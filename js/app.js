@@ -45,6 +45,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('a[data-pdf
 const pct=c=>Math.round(secs(c).filter(s=>isDone(key(c,s))).length/secs(c).length*100);
 const drawToc=()=>{$('#toc').innerHTML=Book.chapters.map(c=>c.read?`<a class="allch" href="#${key(c,secs(c)[0])}" ${c===ch?'aria-current="page"':''}>${nm(c)}: ${esc(c.title)}</a>`:`<details ${c===ch||Book.chapters.length===1?'open':''}><summary>${c.no}. ${esc(c.title)}</summary><ol class="secs">${items(c)}</ol></details>`).join('')+`<a class="allch" href="#home">${BI('ดูบททั้งหมด','See all chapters')}</a>`;$('#toc [aria-current]')?.scrollIntoView({block:'nearest'})};
 const toc=o=>{const t=$('#toc'),was=t.classList.contains('open');t.classList.toggle('open',o);$('#veil').hidden=!o;$('#menu').setAttribute('aria-expanded',o);if(o)(t.querySelector('[aria-current]')||t.querySelector('summary'))?.focus();else if(was)$('#menu').focus()};
+$('#lg').onclick=()=>setLang(Lang.en?'th':'en');
 $('#menu').onclick=()=>toc(!$('#toc').classList.contains('open'));$('#veil').onclick=()=>toc(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#toc').classList.contains('open')){e.preventDefault();toc(false)}});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go(a.getAttribute('href').slice(1),{play:a.dataset.play!=null})});
@@ -57,7 +58,18 @@ const total=l=>l.reduce((n,c)=>n+(c.has?c.has.length:+c.no?1:0),0);
 const chapList=q=>Book.parts.map(p=>{const b=p.chapters.map(c=>row(c,q)).join('');return b&&(p.fold?`<details class="fold" ${q?'open':''}><summary><h3 class="part">${esc(p.part)}</h3><small>${esc(p.fold)}</small></summary>${b}</details>`:`<h3 class="part">${esc(p.part)}</h3>${b}`)}).join('')||`<p class="msg">${BI('ไม่เจอหัวข้อนี้ ลองคำอื่น','Nothing found. Try another word')}</p>`;
 // the box that chooses the language: the contents and any open chapter are read again in the new one
 const langBox=()=>`<label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3z"/></svg><span>${BI('ภาษา','Language')}</span><select id="lang"><option value="th" lang="th" ${Lang.en?'':'selected'}>ภาษาไทย</option><option value="en" lang="en" ${Lang.en?'selected':''}>English</option></select><svg class="dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></label>`;
-function setLang(v){halt();Lang.set(v);Voice.relang();mpc=Voice.MS()/rate;query='';Book.data={};const s=document.createElement('script');s.src=fresh('chapters/list.js');s.onerror=()=>{Lang.set(v==='en'?'th':'en');Voice.relang();App.start()};document.body.append(s)}
+// the button in the top bar does the same on every page. The reader stays at the same sentence or row, folded lists stay open, and a voice that was reading goes on in the new language
+let back=null;
+const SPOTS='.hero h1,#chaps .cw,#chaps .part,.topic h1,.lec span,.qa details,.read h2,.gen li,.drug,.turn';
+function keep(){
+ const r=route,y=scrollY,box=document.activeElement?.id==='lang',E=$$(SPOTS,$('#main')),D=$$('#main details'),open=D.map(d=>d.open),i=cur,on=!!P[i]?.classList.contains('on'),talk=state==='speaking';
+ const s=stage(),top=Math.max($('#top').getBoundingClientRect().bottom,s&&!WIDE.matches?s.getBoundingClientRect().bottom:0),seen=e=>{const b=e.getBoundingClientRect();return b.top>=top-4&&b.top<innerHeight-60};
+ const a=on&&seen(P[i])?P[i]:E.find(seen),k=E.indexOf(a),at=a?.getBoundingClientRect().top;
+ return()=>{if(route!==r)return;const N=$$('#main details');if(N.length===D.length)N.forEach((d,j)=>d.open=open[j]);
+  if(on&&P[i]&&!talk)mark(i,true);
+  const F=$$(SPOTS,$('#main'));scrollTo({top:y&&k>=0&&F.length===E.length?scrollY+F[k].getBoundingClientRect().top-at:y,behavior:'instant'});
+  if(box)$('#lang')?.focus({preventScroll:true});if(talk&&P[i])play(i)}}
+function setLang(v){if(back)return;back=keep();halt();Lang.set(v);icon();Voice.relang();mpc=Voice.MS()/rate;query='';Book.data={};const s=document.createElement('script');s.src=fresh('chapters/list.js');s.onerror=()=>{Lang.set(v==='en'?'th':'en');Voice.relang();App.start()};document.body.append(s)}
 function home(){
  const f=mem.last&&find(mem.last),c0=Book.chapters[0];document.title='Pocket Sx';$('#where').textContent='';$('#bar').hidden=true;
  $('#main').innerHTML=`<section class="hero"><div><h1>Pocket Sx</h1><a class="go" data-play href="#${f?mem.last:key(c0,secs(c0)[0])}"><svg viewBox="0 0 24 24">${ICON.play}</svg>${f?`${BI('เรียนต่อ','Continue')}: ${esc(f.s[1])}`:`${BI('เริ่มบทที่','Start chapter')} ${c0.no}`}</a>${langBox()}</div>${Draw.cover()}</section>
@@ -137,5 +149,5 @@ Voice.on.position=(id,ms,part)=>{if(+id!==cur||!P[cur])return;heard=ms;const c=c
 Voice.on.sound=v=>{sound=v;tell()};
 Voice.on.busy=()=>state!=='idle';
 Voice.ready.then(async()=>{const s=$('#slot');s.hidden=false;own=await Voice.button(s);s.hidden=!own;if(own)sound=false;else if(Voice.kind!=='claude')DeviceVoice.button(s,{halt,en:()=>Lang.en});if(sec&&state==='idle')tell()});
-return{async start(){const y=scrollY,again=!!route;hold=again;await go(location.hash.slice(1)||'home',{fix:1});hold=false;if(again&&route==='home'){scrollTo(0,y);$('#lang')?.focus({preventScroll:true})}}}
+return{async start(){hold=!!back;try{await go(location.hash.slice(1)||'home',{fix:1});back?.()}finally{hold=false;back=null}}}
 })();
